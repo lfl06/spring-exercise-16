@@ -1,5 +1,7 @@
 # Exercise 16 – First two Spring Framework apps
 
+[![Tests](https://github.com/lfl06/spring-exercise-16/actions/workflows/tests.yml/badge.svg)](https://github.com/lfl06/spring-exercise-16/actions/workflows/tests.yml)
+
 Akademia Finansów i Biznesu Vistula
 
 This repository contains both applications from Exercise 16:
@@ -134,7 +136,7 @@ public ResponseEntity<ProductResponse> find(@PathVariable Long id){
 
 ### 2.F – GET all and DELETE
 
-- `GET /api/v1/products`: `findAll()` maps every `Product` to a `ProductResponse` with a stream and returns the list with **200 OK**. If there are no products, it returns an empty list, so no exception handler is needed.
+- `GET /api/v1/products`: `findAll()` maps every `Product` to a `ProductResponse` with a stream and returns the list with **200 OK**. (Paging and search were added later, see below.) If there are no products, it returns an empty list, so no exception handler is needed.
 - `DELETE /api/v1/products/{id}`: the service first checks that the product exists (404 otherwise), then calls `deleteById()`. The controller returns **204 No Content**.
 
 | DELETE → 204 No Content | GET all → 200 OK |
@@ -185,6 +187,22 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 Products were created, read, updated and deleted through the API. The H2 console (`localhost:8080/console`, JDBC URL `jdbc:h2:mem:testdb`, user `sa`, empty password) shows the `PRODUCTS` table: product 1 was updated to "Changed product" and product 2 was deleted.
 
 ![H2 console](screenshots/task2g-h2-console.png)
+
+---
+
+## Improvements after the exercise
+
+The code snippets and screenshots above show the original exercise. The REST API was extended afterwards:
+
+- **More fields:** a product also has an optional `price`, `stock` (0 by default) and `category`. Requests with only a `name` still work.
+- **Validation:** a missing or blank name, a negative price or a negative stock returns **400 Bad Request** with a message that names the field.
+- **Search and paging:** `GET /api/v1/products?name=key&page=0&size=20`. The body is still a plain list, and the `X-Total-Count` header holds the number of matches. The default page size is 20 and the maximum is 100.
+- **Safer PUT:** if the body contains an `id` that differs from the one in the path, the API returns **400** instead of ignoring it.
+- **Tests:** `ProductApiTest` covers every endpoint and the error cases. GitHub Actions runs the tests on every pull request and every push to `main`.
+
+```json
+{ "name": "Keyboard", "price": 49.99, "stock": 5, "category": "Hardware" }
+```
 
 ---
 
