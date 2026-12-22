@@ -1,5 +1,8 @@
 package pl.edu.vistula.firstrestapispring.product.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import pl.edu.vistula.firstrestapispring.product.api.request.ProductRequest;
 import pl.edu.vistula.firstrestapispring.product.api.request.UpdateProductRequest;
@@ -8,9 +11,7 @@ import pl.edu.vistula.firstrestapispring.product.domain.Product;
 import pl.edu.vistula.firstrestapispring.product.repository.ProductRepository;
 import pl.edu.vistula.firstrestapispring.product.support.ProductExceptionSupplier;
 import pl.edu.vistula.firstrestapispring.product.support.ProductMapper;
-
-import java.util.List;
-import java.util.stream.Collectors;
+import pl.edu.vistula.firstrestapispring.product.support.exception.ProductIdMismatchException;
 
 @Service
 public class ProductService {
@@ -34,14 +35,18 @@ public class ProductService {
     }
 
     public ProductResponse update(Long id, UpdateProductRequest updateProductRequest) {
+        if (updateProductRequest.getId() != null && !updateProductRequest.getId().equals(id)) {
+            throw new ProductIdMismatchException(id, updateProductRequest.getId());
+        }
         Product product = productRepository.findById(id).orElseThrow(
                 ProductExceptionSupplier.productNotFound(id));
         productRepository.save(productMapper.toProduct(product, updateProductRequest));
         return productMapper.toProductResponse(product);
     }
 
-    public List<ProductResponse> findAll(){
-        return productRepository.findAll().stream().map(productMapper::toProductResponse).collect(Collectors.toList());
+    public Page<ProductResponse> findAll(String name, int page, int size){
+        return productRepository.findByNameContainingIgnoreCase(name, PageRequest.of(page, size, Sort.by("id")))
+                .map(productMapper::toProductResponse);
     }
 
     public void delete(Long id){
