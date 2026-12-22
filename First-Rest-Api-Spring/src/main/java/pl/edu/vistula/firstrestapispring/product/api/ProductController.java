@@ -2,6 +2,10 @@ package pl.edu.vistula.firstrestapispring.product.api;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +27,7 @@ public class ProductController {
     @PostMapping
     @Operation(summary = "Create product")
     @ApiResponse(responseCode = "201", description = "Product created")
-    public ResponseEntity<ProductResponse> create(@RequestBody ProductRequest productRequest){
+    public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest productRequest){
         ProductResponse productResponse = productService.create(productRequest);
         return new ResponseEntity<>(productResponse, HttpStatus.CREATED);
     }
@@ -37,16 +41,21 @@ public class ProductController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Update product")
-    public ResponseEntity<ProductResponse> update(@PathVariable Long id, @RequestBody UpdateProductRequest updateProductRequest){
+    public ResponseEntity<ProductResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateProductRequest updateProductRequest){
         ProductResponse productResponse = productService.update(id, updateProductRequest);
         return ResponseEntity.status(HttpStatus.OK).body(productResponse);
     }
 
     @GetMapping
-    @Operation(summary = "Find all products")
-    public ResponseEntity<List<ProductResponse>> findAll(){
-        List<ProductResponse> productResponses = productService.findAll();
-        return ResponseEntity.status(HttpStatus.OK).body(productResponses);
+    @Operation(summary = "Find products", description = "Optional name search and paging. The X-Total-Count header holds the number of matches.")
+    public ResponseEntity<List<ProductResponse>> findAll(
+            @RequestParam(defaultValue = "") String name,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be 0 or more") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be 1 or more") @Max(value = 100, message = "size must be 100 or less") int size){
+        Page<ProductResponse> products = productService.findAll(name, page, size);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(products.getTotalElements()))
+                .body(products.getContent());
     }
 
     @DeleteMapping("/{id}")
