@@ -10,15 +10,23 @@ import pl.edu.vistula.firstrestapispring.product.domain.Product;
 public class ProductMapper {
 
     public Product toProduct(ProductRequest productRequest){
-        return new Product(productRequest.getName());
+        return copy(productRequest, new Product());
     }
 
     public Product toProduct(Product product, UpdateProductRequest updateProductRequest){
-        product.setName(updateProductRequest.getName());
-        return product;
+        return copy(updateProductRequest, product);
     }
 
     public ProductResponse toProductResponse(Product product){
-        return new ProductResponse(product.getId(), product.getName());
+        return new ProductResponse(product.getId(), product.getName(), product.getPrice(),
+                product.getStock(), product.getCategory());
+    }
+
+    private Product copy(ProductRequest request, Product product) {
+        product.setName(request.getName());
+        product.setPrice(request.getPrice());
+        product.setStock(request.getStock() == null ? 0 : request.getStock());
+        product.setCategory(request.getCategory());
+        return product;
     }
 }
